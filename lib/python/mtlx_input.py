@@ -99,6 +99,9 @@ class MtlXInput(GafferScene.SceneNode):
         self["out"].setInput(self["in"])
 
         self.plugSetSignal().connect(self.plug_set, scoped=False)
+        # Gaffer 1.7: disconnecting a plug's input no longer emits plugSetSignal() on its own.
+        # Also watch plugInputChangedSignal() so refresh/mtlXLook still reset on disconnect.
+        self.plugInputChangedSignal().connect(self.plug_set, scoped=False)
 
     def hash(self, output, context, h):
         """

@@ -18,6 +18,24 @@ logger = logging.getLogger(__name__)
 PATH_NAME_STRIP_LENGTH = 3
 
 
+def _ramp_value(pts, is_color):
+    """Build the value object a ramp/spline plug's setValue() expects.
+
+    Gaffer 1.7 renamed SplinefColor3fPlug/SplineffPlug to RampfColor3fPlug/
+    RampffPlug and moved Gaffer.SplineDefinitionfColor3f/ff + the
+    SplineDefinitionInterpolation enum to IECore.RampfColor3f/Rampff +
+    IECore.RampInterpolation (same member names). Try the new classes first,
+    fall back to the old ones for anyone still on Gaffer <1.7.
+    """
+    try:
+        interp = IECore.RampInterpolation.CatmullRom
+        cls = IECore.RampfColor3f if is_color else IECore.Rampff
+    except AttributeError:
+        interp = Gaffer.SplineDefinitionInterpolation.CatmullRom
+        cls = Gaffer.SplineDefinitionfColor3f if is_color else Gaffer.SplineDefinitionff
+    return cls(pts, interp)
+
+
 def fix_str(name):
     characters = ":/"
     if "/" in name:
@@ -351,12 +369,12 @@ def setup_materials(MXnode, mtlx_doc):
 
                     if colorRamp:
                         tup = tuple(colorRamp[0])
-                        sv = Gaffer.SplineDefinitionfColor3f(tup, Gaffer.SplineDefinitionInterpolation.CatmullRom)
+                        sv = _ramp_value(tup, is_color=True)
                         child_shader["ramp"].clearPoints()
                         child_shader["ramp"].setValue(sv)
                     elif floatRamp:
                         tup = tuple(floatRamp[0])
-                        sv = Gaffer.SplineDefinitionff(tup, Gaffer.SplineDefinitionInterpolation.CatmullRom)
+                        sv = _ramp_value(tup, is_color=False)
                         child_shader["framp"].clearPoints()
                         child_shader["framp"].setValue(sv)
 
